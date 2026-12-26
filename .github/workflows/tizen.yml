@@ -1,0 +1,56 @@
+
+name: BRYANTV Samsung TV
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Compilar BRYANTV Tizen
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip zip wget curl
+
+      - name: Baixar Tizen Studio CLI
+        run: |
+          mkdir -p "$HOME/tizen"
+          echo "O SDK Tizen precisa ser instalado e configurado antes do empacotamento."
+          echo "Consulte https://developer.samsung.com/smarttv/develop/tools/tizen-studio.html"
+
+      - name: Preparar projeto BRYANTV
+        run: |
+          if [ ! -f config.xml ]; then
+            echo "ERRO: config.xml não encontrado na raiz."
+            exit 1
+          fi
+          if [ ! -f index.html ]; then
+            echo "ERRO: index.html não encontrado na raiz."
+            exit 1
+          fi
+          mkdir -p output
+          zip -r output/BRYANTV-Tizen-Fonte.zip \
+            index.html config.xml icon.png \
+            -x "*.git*"
+
+      - name: Disponibilizar projeto
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRYANTV-Tizen
+          path: output/BRYANTV-Tizen-Fonte.zip
+          retention-days: 7
