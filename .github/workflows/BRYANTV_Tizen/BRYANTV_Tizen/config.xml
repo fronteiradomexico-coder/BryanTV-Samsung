@@ -1,0 +1,30 @@
+
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets"
+xmlns:tizen="http://tizen.org/ns/widgets"
+id="https://bryantv.netlify.app"
+version="1.0.0"
+viewmodes="maximized">
+
+<name>BRYANTV</name>
+<content src="index.html"/>
+<description>BRYANTV Samsung Smart TV</description>
+
+<access origin="https://bryantv.netlify.app"
+subdomains="true"/>
+
+<tizen:application
+id="bryantv001.BRYANTV"
+package="bryantv001"
+required_version="5.5"/>
+
+<tizen:profile name="tv"/>
+
+<tizen:setting screen-orientation="landscape"
+context-menu="disable"
+background-support="disable"
+encryption="disable"
+install-location="auto"
+hwkey-event="enable"/>
+
+</widget>
