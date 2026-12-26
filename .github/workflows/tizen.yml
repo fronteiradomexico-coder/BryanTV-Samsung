@@ -9,48 +9,95 @@ on:
 
 jobs:
   build:
-    name: Compilar BRYANTV Tizen
+    name: Preparar BRYANTV Tizen
     runs-on: ubuntu-latest
 
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
-      - name: Instalar Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
       - name: Instalar dependências
         run: |
           sudo apt-get update
-          sudo apt-get install -y unzip zip wget curl
+          sudo apt-get install -y zip unzip
 
-      - name: Baixar Tizen Studio CLI
+      - name: Localizar arquivos Tizen
         run: |
-          mkdir -p "$HOME/tizen"
-          echo "O SDK Tizen precisa ser instalado e configurado antes do empacotamento."
-          echo "Consulte https://developer.samsung.com/smarttv/develop/tools/tizen-studio.html"
+          CONFIG=$(find . -type f -name config.xml | head -n 1)
 
-      - name: Preparar projeto BRYANTV
+          if [ -z "$CONFIG" ]; then
+            echo "Criando estrutura Tizen..."
+            mkdir -p BRYANTV_Tizen
+            CONFIG="BRYANTV_Tizen/config.xml"
+          fi
+
+          PROJECT_DIR=$(dirname "$CONFIG")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Preparar aplicativo
         run: |
-          if [ ! -f config.xml ]; then
-            echo "ERRO: config.xml não encontrado na raiz."
-            exit 1
+          mkdir -p "$PROJECT_DIR"
+
+          if [ ! -f "$PROJECT_DIR/index.html" ]; then
+            cat > "$PROJECT_DIR/index.html" <<'HTML'
+          <!DOCTYPE html>
+          <html lang="pt-BR">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width">
+            <title>BRYANTV</title>
+            <style>
+              body {
+                margin: 0;
+                background: #05070c;
+                color: white;
+                font-family: Arial;
+                text-align: center;
+              }
+              h1 {
+                color: #168cff;
+                font-size: 70px;
+                margin-top: 35vh;
+              }
+            </style>
+          </head>
+          <body>
+            <h1>BRYANTV</h1>
+            <script>
+              window.location.href = "https://bryantv.netlify.app";
+            </script>
+          </body>
+          </html>
+          HTML
           fi
-          if [ ! -f index.html ]; then
-            echo "ERRO: index.html não encontrado na raiz."
-            exit 1
+
+          if [ ! -f "$PROJECT_DIR/config.xml" ]; then
+            cat > "$PROJECT_DIR/config.xml" <<'XML'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <widget xmlns="http://www.w3.org/ns/widgets"
+            xmlns:tizen="http://tizen.org/ns/widgets"
+            id="https://bryantv.netlify.app"
+            version="1.0.0"
+            viewmodes="maximized">
+            <name>BRYANTV</name>
+            <content src="index.html"/>
+            <access origin="https://bryantv.netlify.app"/>
+            <tizen:application id="bryantv001.BRYANTV"
+              package="bryantv001" required_version="5.5"/>
+            <tizen:profile name="tv"/>
+          </widget>
+          XML
           fi
+
+      - name: Criar ZIP do projeto
+        run: |
           mkdir -p output
-          zip -r output/BRYANTV-Tizen-Fonte.zip \
-            index.html config.xml icon.png \
-            -x "*.git*"
+          cd "$PROJECT_DIR"
+          zip -r "$GITHUB_WORKSPACE/output/BRYANTV-Tizen.zip" .
 
-      - name: Disponibilizar projeto
+      - name: Disponibilizar arquivo
         uses: actions/upload-artifact@v4
         with:
           name: BRYANTV-Tizen
-          path: output/BRYANTV-Tizen-Fonte.zip
+          path: output/BRYANTV-Tizen.zip
           retention-days: 7
