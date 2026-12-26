@@ -9,95 +9,30 @@ on:
 
 jobs:
   build:
-    name: Preparar BRYANTV Tizen
+    name: Gerar BRYANTV WGT
     runs-on: ubuntu-latest
 
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
-      - name: Instalar dependências
+      - name: Verificar arquivos
         run: |
-          sudo apt-get update
-          sudo apt-get install -y zip unzip
+          test -f BRYANTV_Tizen/index.html
+          test -f BRYANTV_Tizen/config.xml
 
-      - name: Localizar arquivos Tizen
-        run: |
-          CONFIG=$(find . -type f -name config.xml | head -n 1)
+      - name: Compilar aplicativo Tizen
+        id: tizen
+        uses: sourcetoad/tizen-build-action@v1
+        with:
+          project-dir: ${{ github.workspace }}/BRYANTV_Tizen
+          author-key: ${{ secrets.TIZEN_AUTHOR_KEY }}
+          author-password: ${{ secrets.TIZEN_AUTHOR_KEY_PW }}
 
-          if [ -z "$CONFIG" ]; then
-            echo "Criando estrutura Tizen..."
-            mkdir -p BRYANTV_Tizen
-            CONFIG="BRYANTV_Tizen/config.xml"
-          fi
-
-          PROJECT_DIR=$(dirname "$CONFIG")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-      - name: Preparar aplicativo
-        run: |
-          mkdir -p "$PROJECT_DIR"
-
-          if [ ! -f "$PROJECT_DIR/index.html" ]; then
-            cat > "$PROJECT_DIR/index.html" <<'HTML'
-          <!DOCTYPE html>
-          <html lang="pt-BR">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width">
-            <title>BRYANTV</title>
-            <style>
-              body {
-                margin: 0;
-                background: #05070c;
-                color: white;
-                font-family: Arial;
-                text-align: center;
-              }
-              h1 {
-                color: #168cff;
-                font-size: 70px;
-                margin-top: 35vh;
-              }
-            </style>
-          </head>
-          <body>
-            <h1>BRYANTV</h1>
-            <script>
-              window.location.href = "https://bryantv.netlify.app";
-            </script>
-          </body>
-          </html>
-          HTML
-          fi
-
-          if [ ! -f "$PROJECT_DIR/config.xml" ]; then
-            cat > "$PROJECT_DIR/config.xml" <<'XML'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <widget xmlns="http://www.w3.org/ns/widgets"
-            xmlns:tizen="http://tizen.org/ns/widgets"
-            id="https://bryantv.netlify.app"
-            version="1.0.0"
-            viewmodes="maximized">
-            <name>BRYANTV</name>
-            <content src="index.html"/>
-            <access origin="https://bryantv.netlify.app"/>
-            <tizen:application id="bryantv001.BRYANTV"
-              package="bryantv001" required_version="5.5"/>
-            <tizen:profile name="tv"/>
-          </widget>
-          XML
-          fi
-
-      - name: Criar ZIP do projeto
-        run: |
-          mkdir -p output
-          cd "$PROJECT_DIR"
-          zip -r "$GITHUB_WORKSPACE/output/BRYANTV-Tizen.zip" .
-
-      - name: Disponibilizar arquivo
+      - name: Publicar aplicativo
         uses: actions/upload-artifact@v4
         with:
-          name: BRYANTV-Tizen
-          path: output/BRYANTV-Tizen.zip
+          name: BRYANTV-Samsung-TV-WGT
+          path: ${{ steps.tizen.outputs.package-artifact }}
+          if-no-files-found: error
           retention-days: 7
